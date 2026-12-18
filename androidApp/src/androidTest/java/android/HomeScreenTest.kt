@@ -2,13 +2,26 @@ package android
 
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.elizabeth.contenidoeducativo.android.HomeScreen
 import com.elizabeth.contenidoeducativo.android.R
 import com.elizabeth.contenidoeducativo.android.SubjectCard
 import com.elizabeth.contenidoeducativo.android.data.Subject
+import com.elizabeth.contenidoeducativo.android.data.SubjectRepository
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,24 +33,19 @@ class HomeScreenTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    //Que un texto específico aparece en la UI
     @Test
     fun homeScreen_displaysTitle() {
-        // Renderizamos la pantalla en el test
         composeTestRule.setContent {
             HomeScreen()
         }
 
-        // Verificamos que el título principal esté en pantalla
-        composeTestRule
-            .onNodeWithText("CONTENIDO EDUCATIVO")
-            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("CONTENIDO EDUCATIVO").assertIsDisplayed()
+
     }
 
-    //Que un elemento de UI es interactuable
+
     @Test
     fun subjectCard_clicksOnEnterButton() {
-        // Renderizamos un SubjectCard simple
         composeTestRule.setContent {
             SubjectCard(
                 subject = Subject(
@@ -50,23 +58,72 @@ class HomeScreenTest {
 
                 )
         }
-
-        // Buscamos el botón "Entrar" y hacemos click
-        composeTestRule
-            .onNodeWithText("Entrar")
-            .performClick()
+        composeTestRule.onNodeWithText("Entrar").performClick()
     }
-//Semanticstree
+
+    //Semanticstree
     @Test
     fun debug_printSemanticsTree() {
         composeTestRule.setContent {
             HomeScreen()
         }
-        // Esto imprime la jerarquía de nodos en Logcat
+
         composeTestRule.onRoot().printToLog("HomeScreenTree")
 
     }
 
+    @Test
+    fun subjectList_isDisplayed_afterDataIsLoaded() {
+
+        composeTestRule.setContent {
+            HomeScreen()
+        }
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            SubjectRepository.getAvailableSubjects().all { subject ->
+                composeTestRule.onAllNodesWithText(subject.name).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun subjectList_loadsWithDelay() {
+        composeTestRule.setContent {
+            HomeScreen()
+        }
+        // Obtener materias
+        val expectedSubjectCount = SubjectRepository.getAvailableSubjects().size
+
+        //  Le da tiempo a la UI
+        composeTestRule.waitUntilNodeCount(
+            hasText("Entrar"),
+            count = expectedSubjectCount,
+            timeoutMillis = 3_000
+        )
+
+        // Verifica realmente y compara
+        composeTestRule.onAllNodesWithText("Entrar")
+            .assertCountEquals(expectedSubjectCount)
+    }
+
+    @Test
+    fun lazyColumn_displaysSubjectsAndCanScroll() {
+        composeTestRule.setContent {
+            HomeScreen()
+        }
+        val subjects = SubjectRepository.getAvailableSubjects()
+        assert(subjects.isNotEmpty())
+        composeTestRule.onNodeWithText(subjects.first().name).assertIsDisplayed()
+
+        composeTestRule.onNode(hasScrollAction())
+            .performTouchInput {
+                swipeUp()
+            }
+        // scroll  último subject
+        composeTestRule.onNodeWithText(subjects.last().name).performScrollTo().assertIsDisplayed()
+    }
 
 }
+
+
 

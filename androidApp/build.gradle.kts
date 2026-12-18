@@ -38,26 +38,38 @@ android {
     }
 
 }
-
+configurations.all {
+    resolutionStrategy {
+        force(
+            "androidx.test:runner:1.5.0",
+            "androidx.test:rules:1.5.0",
+            "androidx.test.espresso:espresso-core:3.5.0"
+        )
+    }
+}
 dependencies {
     implementation(projects.shared)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.ui.test.android)
     debugImplementation(libs.compose.ui.tooling)
     //Testing dependencies
     androidTestImplementation (libs.androidx.compose.ui.ui.test.junit4)
     debugImplementation (libs.androidx.ui.test.manifest)
     //AndroidJUnitRunner and JUnit Rules
-    androidTestImplementation (libs.androidx.runner.v170)
-    androidTestImplementation (libs.androidx.rules.v170)
+
     //Assertions
-    androidTestImplementation (libs.androidx.junit)
+
     // Optional -- UI testing with UI Automator
     androidTestImplementation (libs.androidx.uiautomator)
     // Optional -- UI testing with Espresso
-    androidTestImplementation (libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.runner.v150)
+    androidTestImplementation(libs.androidx.rules.v150)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core.v350)
 
 }
+
 
